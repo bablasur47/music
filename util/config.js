@@ -17,6 +17,12 @@ function parseNodes() {
       port: parseInt(process.env.LAVALINK_PORT || '13592', 10),
       secure: process.env.LAVALINK_SECURE === 'true',
     },
+    {
+      host: process.env.LAVALINK_HOST_2 || 'lava-v4.ahmasa.com',
+      password: process.env.LAVALINK_PASSWORD_2 || 'youshallnotpass',
+      port: parseInt(process.env.LAVALINK_PORT_2 || '13592', 10),
+      secure: process.env.LAVALINK_SECURE_2 === 'true',
+    },
   ];
 }
 
