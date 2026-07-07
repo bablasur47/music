@@ -4,12 +4,12 @@ import config from '../../../util/config.js';
 
 const DEFAULT_VOLUME = config.defaultVolume || 65;
 
-const QUALITY_EQ = [
-  { band: 0, gain: 0.05 }, { band: 1, gain: 0.10 }, { band: 2, gain: 0.05 },
-  { band: 3, gain: 0.0 }, { band: 4, gain: -0.08 }, { band: 5, gain: -0.12 },
-  { band: 6, gain: -0.05 }, { band: 7, gain: 0.08 }, { band: 8, gain: 0.15 },
-  { band: 9, gain: 0.20 }, { band: 10, gain: 0.15 }, { band: 11, gain: 0.10 },
-  { band: 12, gain: 0.05 }, { band: 13, gain: 0.0 }, { band: 14, gain: -0.05 },
+const CRYSTAL_EQ = [
+  { band: 0, gain: 0.0 }, { band: 1, gain: 0.04 }, { band: 2, gain: 0.06 },
+  { band: 3, gain: 0.02 }, { band: 4, gain: -0.05 }, { band: 5, gain: -0.10 },
+  { band: 6, gain: -0.12 }, { band: 7, gain: -0.08 }, { band: 8, gain: 0.0 },
+  { band: 9, gain: 0.05 }, { band: 10, gain: 0.08 }, { band: 11, gain: 0.06 },
+  { band: 12, gain: 0.04 }, { band: 13, gain: 0.02 }, { band: 14, gain: -0.02 },
 ];
 
 export const name = 'filters';
@@ -19,33 +19,33 @@ export const usage = 'filters <preset|subcommand>';
 
 const presets = {
   clarity: {
-    desc: 'Enhanced clarity + stereo widening (default)',
+    desc: 'Crystal-clean preset (default) — cuts mud, clear vocals, airy highs',
     apply: async (p) => {
-      await p.filters.setEQ(...QUALITY_EQ).catch(() => {});
-      await p.filters.setChannelMix({ leftToLeft: 0.65, leftToRight: 0.35, rightToLeft: 0.35, rightToRight: 0.65 }).catch(() => {});
+      await p.filters.setEQ(...CRYSTAL_EQ).catch(() => {});
+      await p.filters.setChannelMix({ leftToLeft: 0.70, leftToRight: 0.30, rightToLeft: 0.30, rightToRight: 0.70 }).catch(() => {});
     },
   },
   bass: {
-    desc: 'Deep bass boost',
+    desc: 'Clean bass boost — tight low end, no mud',
     apply: async (p) => {
       await p.filters.setEQ(
-        { band: 0, gain: 0.4 }, { band: 1, gain: 0.3 }, { band: 2, gain: 0.2 },
-        { band: 3, gain: 0.1 }, { band: 4, gain: 0.0 }, { band: 5, gain: -0.1 },
-        { band: 6, gain: -0.1 }, { band: 7, gain: -0.05 }, { band: 8, gain: 0.0 },
-        { band: 9, gain: 0.05 }, { band: 10, gain: 0.05 }, { band: 11, gain: 0.0 },
-        { band: 12, gain: 0.0 }, { band: 13, gain: 0.0 }, { band: 14, gain: 0.0 }
+        { band: 0, gain: 0.20 }, { band: 1, gain: 0.25 }, { band: 2, gain: 0.20 },
+        { band: 3, gain: 0.10 }, { band: 4, gain: 0.0 }, { band: 5, gain: -0.08 },
+        { band: 6, gain: -0.10 }, { band: 7, gain: -0.05 }, { band: 8, gain: 0.0 },
+        { band: 9, gain: 0.04 }, { band: 10, gain: 0.06 }, { band: 11, gain: 0.04 },
+        { band: 12, gain: 0.02 }, { band: 13, gain: 0.0 }, { band: 14, gain: -0.02 }
       ).catch(() => {});
     },
   },
   treble: {
-    desc: 'Bright, crisp highs',
+    desc: 'Clean treble boost — crisp highs, no harshness',
     apply: async (p) => {
       await p.filters.setEQ(
-        { band: 0, gain: -0.1 }, { band: 1, gain: -0.05 }, { band: 2, gain: 0.0 },
-        { band: 3, gain: 0.0 }, { band: 4, gain: 0.0 }, { band: 5, gain: 0.05 },
-        { band: 6, gain: 0.1 }, { band: 7, gain: 0.2 }, { band: 8, gain: 0.3 },
-        { band: 9, gain: 0.35 }, { band: 10, gain: 0.3 }, { band: 11, gain: 0.2 },
-        { band: 12, gain: 0.1 }, { band: 13, gain: 0.05 }, { band: 14, gain: 0.0 }
+        { band: 0, gain: -0.05 }, { band: 1, gain: 0.0 }, { band: 2, gain: 0.0 },
+        { band: 3, gain: 0.0 }, { band: 4, gain: 0.0 }, { band: 5, gain: 0.0 },
+        { band: 6, gain: 0.02 }, { band: 7, gain: 0.05 }, { band: 8, gain: 0.10 },
+        { band: 9, gain: 0.15 }, { band: 10, gain: 0.20 }, { band: 11, gain: 0.15 },
+        { band: 12, gain: 0.10 }, { band: 13, gain: 0.05 }, { band: 14, gain: 0.0 }
       ).catch(() => {});
     },
   },

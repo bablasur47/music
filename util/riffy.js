@@ -9,30 +9,29 @@ const MAX_RECONNECT_ATTEMPTS = 5;
 const DEFAULT_VOLUME = 65;
 const DEFAULT_SEARCH = 'ytmsearch';
 
-// Clarity+ preset — sub bass punch, warm mids, airy highs, reduced muddiness
-const QUALITY_EQ = [
-  { band: 0,  gain: 0.05 },
-  { band: 1,  gain: 0.10 },
-  { band: 2,  gain: 0.05 },
-  { band: 3,  gain: 0.0 },
-  { band: 4,  gain: -0.08 },
-  { band: 5,  gain: -0.12 },
-  { band: 6,  gain: -0.05 },
-  { band: 7,  gain: 0.08 },
-  { band: 8,  gain: 0.15 },
-  { band: 9,  gain: 0.20 },
-  { band: 10, gain: 0.15 },
-  { band: 11, gain: 0.10 },
-  { band: 12, gain: 0.05 },
-  { band: 13, gain: 0.0 },
-  { band: 14, gain: -0.05 },
+const CRYSTAL_EQ = [
+  { band: 0,  gain: 0.0  },
+  { band: 1,  gain: 0.04 },
+  { band: 2,  gain: 0.06 },
+  { band: 3,  gain: 0.02 },
+  { band: 4,  gain: -0.05 },
+  { band: 5,  gain: -0.10 },
+  { band: 6,  gain: -0.12 },
+  { band: 7,  gain: -0.08 },
+  { band: 8,  gain: 0.0  },
+  { band: 9,  gain: 0.05 },
+  { band: 10, gain: 0.08 },
+  { band: 11, gain: 0.06 },
+  { band: 12, gain: 0.04 },
+  { band: 13, gain: 0.02 },
+  { band: 14, gain: -0.02 },
 ];
 
 const STEREO_WIDEN = {
-  leftToLeft: 0.65,
-  leftToRight: 0.35,
-  rightToLeft: 0.35,
-  rightToRight: 0.65,
+  leftToLeft: 0.70,
+  leftToRight: 0.30,
+  rightToLeft: 0.30,
+  rightToRight: 0.70,
 };
 
 let reconnectAttempts = new Map();
@@ -123,7 +122,7 @@ export function setupRiffy(client) {
 
     try {
       await Promise.all([
-        player.filters.setEQ(...QUALITY_EQ).catch(() => {}),
+        player.filters.setEQ(...CRYSTAL_EQ).catch(() => {}),
         player.filters.setChannelMix(STEREO_WIDEN).catch(() => {}),
       ]);
     } catch {}
@@ -156,7 +155,7 @@ export function setupRiffy(client) {
     if (player.queue.length > 0) {
       try {
         await Promise.all([
-          player.filters.setEQ(...QUALITY_EQ).catch(() => {}),
+          player.filters.setEQ(...CRYSTAL_EQ).catch(() => {}),
           player.filters.setChannelMix(STEREO_WIDEN).catch(() => {}),
         ]);
       } catch {}
@@ -209,7 +208,7 @@ export function setupRiffy(client) {
         await player.autoplay(player);
         try {
           await Promise.all([
-            player.filters.setEQ(...QUALITY_EQ).catch(() => {}),
+            player.filters.setEQ(...CRYSTAL_EQ).catch(() => {}),
             player.filters.setChannelMix(STEREO_WIDEN).catch(() => {}),
           ]);
         } catch {}
