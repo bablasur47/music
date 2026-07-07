@@ -15,7 +15,8 @@ import botConfig from '../util/config.js';
 import log from '../util/console.js';
 
 let clientRef = null;
-const PORT = parseInt(process.env.DASHBOARD_PORT || '3000');
+const PORT = parseInt(process.env.PORT || process.env.DASHBOARD_PORT || '3000');
+const HOST = process.env.RENDER ? '0.0.0.0' : 'localhost';
 
 export function start(client) {
   clientRef = client;
@@ -23,8 +24,8 @@ export function start(client) {
   setPagesClient(client);
   initTables();
   loadSessions();
-  Bun.serve({ port: PORT, fetch: handle });
-  log.dash(`http://localhost:${PORT}`);
+  Bun.serve({ port: PORT, hostname: HOST, fetch: handle });
+  log.dash(`Dashboard running on port ${PORT}`);
 }
 
 /* ─── Helpers ─── */

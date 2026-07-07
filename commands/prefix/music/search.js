@@ -87,13 +87,18 @@ export async function execute(message, args) {
     if (!player.playing && !player.paused) {
       try {
         await player.play();
-        try { await player.filters.setEQ(
-          { band: 0, gain: 0.0 }, { band: 1, gain: 0.05 }, { band: 2, gain: 0.1 },
-          { band: 3, gain: 0.05 }, { band: 4, gain: -0.05 }, { band: 5, gain: -0.1 },
-          { band: 6, gain: -0.05 }, { band: 7, gain: 0.0 }, { band: 8, gain: 0.05 },
-          { band: 9, gain: 0.1 }, { band: 10, gain: 0.15 }, { band: 11, gain: 0.1 },
-          { band: 12, gain: 0.05 }, { band: 13, gain: 0.0 }, { band: 14, gain: -0.05 }
-        ); } catch {}
+        try {
+          await Promise.all([
+            player.filters.setEQ(
+              { band: 0, gain: 0.05 }, { band: 1, gain: 0.10 }, { band: 2, gain: 0.05 },
+              { band: 3, gain: 0.0 }, { band: 4, gain: -0.08 }, { band: 5, gain: -0.12 },
+              { band: 6, gain: -0.05 }, { band: 7, gain: 0.08 }, { band: 8, gain: 0.15 },
+              { band: 9, gain: 0.20 }, { band: 10, gain: 0.15 }, { band: 11, gain: 0.10 },
+              { band: 12, gain: 0.05 }, { band: 13, gain: 0.0 }, { band: 14, gain: -0.05 }
+            ).catch(() => {}),
+            player.filters.setChannelMix({ leftToLeft: 0.65, leftToRight: 0.35, rightToLeft: 0.35, rightToRight: 0.65 }).catch(() => {}),
+          ]);
+        } catch {}
       } catch {
         player.queue.add(track);
         try { await player.play(); } catch {}

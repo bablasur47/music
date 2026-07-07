@@ -6,28 +6,63 @@ import emojis from './emoji.js';
 
 const RECONNECT_DELAYS = [1000, 3000, 7000, 15000, 30000];
 const MAX_RECONNECT_ATTEMPTS = 5;
-const DEFAULT_VOLUME = 60;
+const DEFAULT_VOLUME = 65;
 const DEFAULT_SEARCH = 'ytmsearch';
 
+// Clarity+ preset — sub bass punch, warm mids, airy highs, reduced muddiness
 const QUALITY_EQ = [
-  { band: 0, gain: 0.0 },
-  { band: 1, gain: 0.05 },
-  { band: 2, gain: 0.1 },
-  { band: 3, gain: 0.05 },
-  { band: 4, gain: -0.05 },
-  { band: 5, gain: -0.1 },
-  { band: 6, gain: -0.05 },
-  { band: 7, gain: 0.0 },
-  { band: 8, gain: 0.05 },
-  { band: 9, gain: 0.1 },
+  { band: 0,  gain: 0.05 },
+  { band: 1,  gain: 0.10 },
+  { band: 2,  gain: 0.05 },
+  { band: 3,  gain: 0.0 },
+  { band: 4,  gain: -0.08 },
+  { band: 5,  gain: -0.12 },
+  { band: 6,  gain: -0.05 },
+  { band: 7,  gain: 0.08 },
+  { band: 8,  gain: 0.15 },
+  { band: 9,  gain: 0.20 },
   { band: 10, gain: 0.15 },
-  { band: 11, gain: 0.1 },
+  { band: 11, gain: 0.10 },
   { band: 12, gain: 0.05 },
   { band: 13, gain: 0.0 },
   { band: 14, gain: -0.05 },
 ];
 
+const STEREO_WIDEN = {
+  leftToLeft: 0.65,
+  leftToRight: 0.35,
+  rightToLeft: 0.35,
+  rightToRight: 0.65,
+};
+
 let reconnectAttempts = new Map();
+
+async function getBestNode(riffy) {
+  const nodes = riffy.nodes;
+  if (!nodes || nodes.size === 0) return null;
+
+  let best = null;
+  let bestScore = Infinity;
+
+  for (const [, node] of nodes) {
+    if (node.state !== 1) continue;
+    const stats = node.stats;
+    if (!stats) { best = best || node; continue; }
+
+    const cpu = stats.cpu?.systemUsage || 0;
+    const mem = stats.memory?.used || 0;
+    const memMax = stats.memory?.reservable || 1;
+    const load = (cpu / 100) * 0.4 + (mem / memMax) * 0.3 + (stats.players || 0) * 0.3;
+    const score = stats.penalties?.total || 0 + load * 100;
+
+    if (score < bestScore) {
+      bestScore = score;
+      best = node;
+    }
+  }
+
+  return best || riffy.nodes.values().next().value;
+}
 
 export function setupRiffy(client) {
   const nodes = config.lavalink.map((n, i) => ({
@@ -52,17 +87,14 @@ export function setupRiffy(client) {
     client.riffy.updateVoiceState(d);
   });
 
-  client.riffy.on('nodeConnect', (node) => {
+  client.riffy.on('nodeConnect', async (node) => {
     const key = node.name || node.host;
     reconnectAttempts.delete(key);
     log.music(`Node "${node.name}" connected`);
 
-    if (client.riffy.players.size > 0) {
-      for (const [, player] of client.riffy.players) {
-        if (!player.playing && !player.paused && player.queue.length > 0) {
-          try { player.play(); } catch {}
-        }
-      }
+    const best = await getBestNode(client.riffy);
+    if (best && best.name !== node.name) {
+      log.music(`Better node available: "${best.name}", staying on "${node.name}" for now`);
     }
   });
 
@@ -84,17 +116,16 @@ export function setupRiffy(client) {
     const channel = client.channels.cache.get(player.textChannel);
     if (!channel) return;
 
-    if (player.volume !== DEFAULT_VOLUME) {
-      player.setVolume(DEFAULT_VOLUME);
-    }
-
     const guildDb = getDb('guilds');
     const row = guildDb.query('SELECT volume FROM guild_config WHERE guild_id = ?').get(player.guildId);
     const guildVol = row?.volume ?? DEFAULT_VOLUME;
     if (player.volume !== guildVol) player.setVolume(guildVol);
 
     try {
-      await player.filters.setEQ(...QUALITY_EQ);
+      await Promise.all([
+        player.filters.setEQ(...QUALITY_EQ).catch(() => {}),
+        player.filters.setChannelMix(STEREO_WIDEN).catch(() => {}),
+      ]);
     } catch {}
 
     try {
@@ -115,22 +146,29 @@ export function setupRiffy(client) {
 
       await channel.send({ files: [{ attachment: card, name: 'track.png' }] });
     } catch {
-      await channel.send(`**Now Playing:** ${track.info.title} — ${track.info.author} (\`${track.info.isStream ? 'LIVE' : formatTime(track.info.length)}\`)`);
+      const icon = track.info.isStream ? '🔴' : '🎵';
+      await channel.send(`${icon} **${track.info.title}** — ${track.info.author} (\`${track.info.isStream ? 'LIVE' : formatTime(track.info.length)}\`)`);
     }
   });
 
   client.riffy.on('trackEnd', async (player, track, payload) => {
     if (payload?.reason === 'replaced') return;
-
     if (player.queue.length > 0) {
-      applyQualityEQ(player);
+      try {
+        await Promise.all([
+          player.filters.setEQ(...QUALITY_EQ).catch(() => {}),
+          player.filters.setChannelMix(STEREO_WIDEN).catch(() => {}),
+        ]);
+      } catch {}
     }
   });
 
   client.riffy.on('trackStuck', async (player, track, payload) => {
     const channel = client.channels.cache.get(player.textChannel);
     if (!channel) return;
-    await channel.send({ embeds: [{ description: `${emojis.warning} Track **${track.info.title}** got stuck, skipping...`, color: 0x2B2D31 }] }).catch(() => {});
+    await channel.send({
+      embeds: [{ description: `${emojis.warning} Track **${track.info.title}** got stuck, skipping...`, color: 0x2B2D31 }],
+    }).catch(() => {});
     if (player.queue.length > 0) {
       try { await player.stop(); } catch {}
     }
@@ -169,7 +207,12 @@ export function setupRiffy(client) {
     if (player.isAutoplay) {
       try {
         await player.autoplay(player);
-        applyQualityEQ(player);
+        try {
+          await Promise.all([
+            player.filters.setEQ(...QUALITY_EQ).catch(() => {}),
+            player.filters.setChannelMix(STEREO_WIDEN).catch(() => {}),
+          ]);
+        } catch {}
       } catch {
         if (!is247(player.guildId)) player.destroy();
       }
@@ -189,10 +232,13 @@ export function setupRiffy(client) {
     if (player.paused) player.pause(player);
     setTimeout(() => {
       if (player.playing || player.paused) return;
-      try {
-        player.connect();
-      } catch {}
+      try { player.connect(); } catch {}
     }, 1000);
+  });
+
+  client.riffy.on('playerCreate', async (player) => {
+    player.filters.qualityBoost = true;
+    player.filters.volumeNormalized = true;
   });
 
   return client.riffy;
@@ -203,36 +249,25 @@ async function attemptNodeReconnect(client, node) {
   const attempts = reconnectAttempts.get(key) || 0;
 
   if (attempts >= MAX_RECONNECT_ATTEMPTS) {
-    log.error(`Node "${node.name}" max reconnection attempts reached. Giving up.`);
+    log.error(`Node "${node.name}" max reconnect attempts reached.`);
     return;
   }
 
   const delay = RECONNECT_DELAYS[attempts] || RECONNECT_DELAYS[RECONNECT_DELAYS.length - 1];
   reconnectAttempts.set(key, attempts + 1);
 
-  log.music(`Reconnecting node "${node.name}" in ${delay}ms (attempt ${attempts + 1}/${MAX_RECONNECT_ATTEMPTS})...`);
-
+  log.music(`Reconnecting node "${node.name}" in ${delay}ms (${attempts + 1}/${MAX_RECONNECT_ATTEMPTS})...`);
   await new Promise(r => setTimeout(r, delay));
 
   try {
-    const nodes = config.lavalink.map((n, i) => ({
-      ...n,
-      name: n.name || `Node ${i + 1}`,
-    }));
+    const nodes = config.lavalink.map((n, i) => ({ ...n, name: n.name || `Node ${i + 1}` }));
     const idx = nodes.findIndex(n => (n.name === node.name || n.host === node.host));
     if (idx === -1) return;
-
     await client.riffy.addNode(nodes[idx]);
   } catch (err) {
     log.error(`Node "${node.name}" reconnect failed: ${err.message}`);
     attemptNodeReconnect(client, node);
   }
-}
-
-async function applyQualityEQ(player) {
-  try {
-    await player.filters.setEQ(...QUALITY_EQ);
-  } catch {}
 }
 
 export function formatTime(ms) {

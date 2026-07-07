@@ -1,10 +1,69 @@
 import { reply } from '../../../util/components.js';
 import emojis from '../../../util/emoji.js';
+import config from '../../../util/config.js';
+
+const DEFAULT_VOLUME = config.defaultVolume || 65;
+
+const QUALITY_EQ = [
+  { band: 0, gain: 0.05 }, { band: 1, gain: 0.10 }, { band: 2, gain: 0.05 },
+  { band: 3, gain: 0.0 }, { band: 4, gain: -0.08 }, { band: 5, gain: -0.12 },
+  { band: 6, gain: -0.05 }, { band: 7, gain: 0.08 }, { band: 8, gain: 0.15 },
+  { band: 9, gain: 0.20 }, { band: 10, gain: 0.15 }, { band: 11, gain: 0.10 },
+  { band: 12, gain: 0.05 }, { band: 13, gain: 0.0 }, { band: 14, gain: -0.05 },
+];
 
 export const name = 'filters';
-export const aliases = ['filter'];
-export const description = 'Apply audio filters: bassboost, nightcore, vaporwave, 8d, slowmo, clear';
-export const usage = 'filters [subcommand] [value]';
+export const aliases = ['filter', 'eq', 'sound'];
+export const description = 'Apply audio filters & quality presets';
+export const usage = 'filters <preset|subcommand>';
+
+const presets = {
+  clarity: {
+    desc: 'Enhanced clarity + stereo widening (default)',
+    apply: async (p) => {
+      await p.filters.setEQ(...QUALITY_EQ).catch(() => {});
+      await p.filters.setChannelMix({ leftToLeft: 0.65, leftToRight: 0.35, rightToLeft: 0.35, rightToRight: 0.65 }).catch(() => {});
+    },
+  },
+  bass: {
+    desc: 'Deep bass boost',
+    apply: async (p) => {
+      await p.filters.setEQ(
+        { band: 0, gain: 0.4 }, { band: 1, gain: 0.3 }, { band: 2, gain: 0.2 },
+        { band: 3, gain: 0.1 }, { band: 4, gain: 0.0 }, { band: 5, gain: -0.1 },
+        { band: 6, gain: -0.1 }, { band: 7, gain: -0.05 }, { band: 8, gain: 0.0 },
+        { band: 9, gain: 0.05 }, { band: 10, gain: 0.05 }, { band: 11, gain: 0.0 },
+        { band: 12, gain: 0.0 }, { band: 13, gain: 0.0 }, { band: 14, gain: 0.0 }
+      ).catch(() => {});
+    },
+  },
+  treble: {
+    desc: 'Bright, crisp highs',
+    apply: async (p) => {
+      await p.filters.setEQ(
+        { band: 0, gain: -0.1 }, { band: 1, gain: -0.05 }, { band: 2, gain: 0.0 },
+        { band: 3, gain: 0.0 }, { band: 4, gain: 0.0 }, { band: 5, gain: 0.05 },
+        { band: 6, gain: 0.1 }, { band: 7, gain: 0.2 }, { band: 8, gain: 0.3 },
+        { band: 9, gain: 0.35 }, { band: 10, gain: 0.3 }, { band: 11, gain: 0.2 },
+        { band: 12, gain: 0.1 }, { band: 13, gain: 0.05 }, { band: 14, gain: 0.0 }
+      ).catch(() => {});
+    },
+  },
+  earrape: {
+    desc: 'Maximum loudness (use with caution)',
+    apply: async (p) => {
+      await p.filters.clearFilters().catch(() => {});
+      p.setVolume(150);
+      await p.filters.setEQ(
+        { band: 0, gain: 0.5 }, { band: 1, gain: 0.5 }, { band: 2, gain: 0.5 },
+        { band: 3, gain: 0.5 }, { band: 4, gain: 0.5 }, { band: 5, gain: 0.5 },
+        { band: 6, gain: 0.5 }, { band: 7, gain: 0.5 }, { band: 8, gain: 0.5 },
+        { band: 9, gain: 0.5 }, { band: 10, gain: 0.5 }, { band: 11, gain: 0.5 },
+        { band: 12, gain: 0.5 }, { band: 13, gain: 0.5 }, { band: 14, gain: 0.5 }
+      ).catch(() => {});
+    },
+  },
+};
 
 export async function execute(message, args) {
   if (!message.client.riffy) {
@@ -20,15 +79,29 @@ export async function execute(message, args) {
   const sub = args[0]?.toLowerCase();
 
   if (!sub || sub === 'list') {
-    await reply(message,
-      `${emojis.info} **Available Filters:**\n` +
-      `\`bassboost\` — Boost bass (value 1-5)\n` +
-      `\`nightcore\` — Faster + higher pitch\n` +
-      `\`vaporwave\` — Slower + lower pitch\n` +
-      `\`8d\` — 8D audio effect\n` +
-      `\`slowmo\` — Slow motion effect\n` +
-      `\`clear\` — Remove all filters`
-    );
+    let list = `${emojis.info} **Sound Presets:**\n`;
+    for (const [name, p] of Object.entries(presets)) {
+      list += `\`${name}\` — ${p.desc}\n`;
+    }
+    list += `\n**Effects:**\n\`bassboost <1-5>\` — Manual bass boost\n\`nightcore\` — Faster + higher pitch\n\`vaporwave\` — Slower + lower pitch\n\`8d\` — 8D rotation effect\n\`slowmo\` — Slow motion\n\`clear\` — Reset all filters\n\`volume <0-200>\` — Adjust playback volume`;
+    await reply(message, list);
+    return;
+  }
+
+  if (sub === 'volume') {
+    const vol = Math.min(Math.max(parseInt(args[1]) || DEFAULT_VOLUME, 0), 200);
+    player.setVolume(vol);
+    await reply(message, `${emojis.volume} Volume set to **${vol}%**.`);
+    return;
+  }
+
+  if (presets[sub]) {
+    try {
+      await presets[sub].apply(player);
+      await reply(message, `${emojis.success} **${sub}** preset applied.`);
+    } catch {
+      await reply(message, `${emojis.error} Failed to apply **${sub}** preset.`);
+    }
     return;
   }
 
@@ -65,9 +138,9 @@ export async function execute(message, args) {
 
   if (sub === 'clear') {
     player.filters.clearFilters();
-    await reply(message, `${emojis.success} All filters cleared.`);
+    await reply(message, `${emojis.success} All filters cleared. Run \`filters clarity\` to re-enable quality enhancement.`);
     return;
   }
 
-  await reply(message, `${emojis.warning} Unknown filter. Use \`filters list\` to see available filters.`);
+  await reply(message, `${emojis.warning} Unknown filter. Use \`filters list\` to see all options.`);
 }
