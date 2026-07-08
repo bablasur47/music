@@ -28,15 +28,15 @@ export async function execute(client) {
 
   if (client.riffy) {
     client.riffy.init(client.user.id);
-    log.music('Waiting for Lavalink node...');
-    for (let i = 0; i < 15; i++) {
+    log.music('Connecting to Lavalink node(s)...');
+    for (let i = 0; i < 30; i++) {
       if (client.riffy.leastUsedNodes.length > 0) break;
       await new Promise(r => setTimeout(r, 2000));
     }
     if (client.riffy.leastUsedNodes.length > 0) {
-      log.music('Node connected');
+      log.music(`Node(s) connected — ${client.riffy.leastUsedNodes.length} available`);
     } else {
-      log.warn('No Lavalink node connected after 30s');
+      log.warn('No Lavalink node connected after 60s');
     }
   }
 

@@ -157,7 +157,17 @@ class MongoStore {
 
   async load() {
     if (!this.loaded) {
-      this.cache = await this.collection.find({}).toArray();
+      const data = await this.collection.find({}).toArray();
+      if (this.cache.length === 0) {
+        this.cache = data;
+      } else {
+        const seen = new Set(this.cache.map(d => JSON.stringify(Object.values(d))));
+        for (const doc of data) {
+          if (!seen.has(JSON.stringify(Object.values(doc)))) {
+            this.cache.push(doc);
+          }
+        }
+      }
       this.loaded = true;
     }
   }

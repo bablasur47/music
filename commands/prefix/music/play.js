@@ -26,7 +26,7 @@ export async function execute(message, args) {
     return;
   }
   if (riffy.leastUsedNodes.length === 0) {
-    await reply(message, `${emojis.error} No Lavalink node available.`);
+    await reply(message, `${emojis.error} No Lavalink node available. The configured Lavalink server(s) may be offline. Check your \`LAVALINK_HOST\` / \`LAVALINK_NODES\` env vars or try again later.`);
     return;
   }
 

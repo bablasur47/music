@@ -24,7 +24,7 @@ export async function execute(interaction) {
   }
 
   if (!riffy.leastUsedNodes.length) {
-    await interaction.reply({ content: `${emojis.error} No Lavalink node available.`, flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: `${emojis.error} No Lavalink node available. Check your \`LAVALINK_HOST\` / \`LAVALINK_NODES\` env vars or try again later.`, flags: MessageFlags.Ephemeral });
     return;
   }
 

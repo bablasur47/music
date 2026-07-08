@@ -12,16 +12,22 @@ function parseNodes() {
   }
   return [
     {
-      host: process.env.LAVALINK_HOST || 'lavalink.jirayu.net',
-      password: process.env.LAVALINK_PASSWORD || 'youshallnotpass',
-      port: parseInt(process.env.LAVALINK_PORT || '13592', 10),
+      host: process.env.LAVALINK_HOST || 'lavalink.devamop.in',
+      password: process.env.LAVALINK_PASSWORD || 'DevamOP',
+      port: parseInt(process.env.LAVALINK_PORT || '443', 10),
       secure: process.env.LAVALINK_SECURE === 'true',
     },
     {
-      host: process.env.LAVALINK_HOST_2 || 'lava-v4.ahmasa.com',
-      password: process.env.LAVALINK_PASSWORD_2 || 'youshallnotpass',
-      port: parseInt(process.env.LAVALINK_PORT_2 || '13592', 10),
+      host: process.env.LAVALINK_HOST_2 || '89.106.84.59',
+      password: process.env.LAVALINK_PASSWORD_2 || 'heavencloud.in',
+      port: parseInt(process.env.LAVALINK_PORT_2 || '4000', 10),
       secure: process.env.LAVALINK_SECURE_2 === 'true',
+    },
+    {
+      host: process.env.LAVALINK_HOST_3 || 'lava-v4.ahmasa.com',
+      password: process.env.LAVALINK_PASSWORD_3 || 'youshallnotpass',
+      port: parseInt(process.env.LAVALINK_PORT_3 || '13592', 10),
+      secure: process.env.LAVALINK_SECURE_3 === 'true',
     },
   ];
 }
