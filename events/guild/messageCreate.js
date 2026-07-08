@@ -116,7 +116,7 @@ export async function execute(message, client) {
       title: 'Command Executed',
       fields: [
         { name: 'Command', value: `**${cmdName}**`, inline: true },
-        { name: 'User', value: `**${message.author.tag}** (\`${message.author.id}\`)`, inline: true },
+        { name: 'User', value: `**${message.author.username}** (\`${message.author.id}\`)`, inline: true },
         { name: 'Server', value: `**${message.guild.name}** (\`${message.guild.id}\`)`, inline: true },
         { name: 'Channel', value: `<#${message.channel.id}> (\`${message.channel.id}\`)`, inline: true },
         { name: 'Args', value: args.length ? `\`${args.join(' ').slice(0, 500)}\`` : 'None', inline: false },

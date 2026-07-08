@@ -889,7 +889,7 @@ export function versionsContent() {
       </tr>
       <tr>
         <td><strong>Data Persistence</strong></td>
-        <td><code>sqlite3 / bun:sqlite</code></td>
+        <td><code>MongoDB 6.x</code></td>
         <td><span style="color: var(--green); font-weight:700;">● SYNCHRONIZED</span></td>
       </tr>
       <tr>

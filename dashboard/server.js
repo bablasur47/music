@@ -28,7 +28,6 @@ export function start(client) {
   log.dash(`Dashboard running on port ${PORT}`);
 }
 
-/* ─── Helpers ─── */
 function getAuth(req) {
   const sid = getCookie(req, 'neonix_session');
   const session = getSession(sid);
@@ -71,7 +70,6 @@ function getRedirectUri(_req) {
   return `${base}/api/auth/callback`;
 }
 
-/* ─── Route handler ─── */
 async function handle(req) {
   try {
     const url = new URL(req.url);
@@ -79,7 +77,6 @@ async function handle(req) {
     const path = url.pathname;
     const parts = path.split('/').filter(Boolean);
 
-    /* ─── Auth routes ─── */
     if (path === '/login') {
       const redirectUri = getRedirectUri(req);
       return redirect(getOAuthURL(redirectUri));
@@ -97,13 +94,11 @@ async function handle(req) {
       return res;
     }
 
-    /* ─── Public pages ─── */
     if (path === '/api/stats') return json(handleStats());
     if (path === '/') return html(layout('home', homeContent(), { user: getAuth(req) }));
     if (path === '/servers') return html(layout('servers', serversContent(), { user: getAuth(req) }));
     if (path === '/commands') return html(layout('commands', commandsContent(), { user: getAuth(req) }));
 
-    /* ─── Dashboard (auth required) ─── */
     if (path === '/dashboard') {
       const session = requireAuth(req);
       if (!session) return redirect('/login');
@@ -121,14 +116,12 @@ async function handle(req) {
       return html(layout('dashboard', userDashboardContent(session.user, enriched), { user: session.user }));
     }
 
-    /* ─── API: Servers list ─── */
     if (path === '/api/servers' && method === 'GET') {
       const session = requireAuth(req);
       if (!session) return json({ error: 'Unauthorized' }, 401);
       return json(getManageableGuilds(session));
     }
 
-    /* ─── Bot guild API: bans, logs, mod-applications ─── */
     if (parts[0] === 'api' && parts[1] === 'servers' && parts[2]) {
       const session = requireAuth(req);
       if (!session) return json({ error: 'Unauthorized' }, 401);
@@ -140,7 +133,6 @@ async function handle(req) {
       const userGuild = findUserGuild(session, guildId);
       if (!userGuild) return json({ error: 'You are not a member of this server' }, 403);
 
-      /* ── Bans API ── */
       if (parts[3] === 'bans' && method === 'GET') {
         const search = url.searchParams.get('q') || '';
         return await handleGetBans(guildId, search);
@@ -150,12 +142,10 @@ async function handle(req) {
         return await handleUnban(guildId, parts[4]);
       }
 
-      /* ── Logs API ── */
       if (parts[3] === 'logs' && method === 'GET') {
         return handleGetLogs(guildId);
       }
 
-      /* ── Mod Application API ── */
       if (parts[3] === 'mod-application') {
         if (parts[4] === 'toggle' && method === 'POST') {
           const enabled = toggleAppEnabled(guildId);
@@ -187,7 +177,6 @@ async function handle(req) {
         }
       }
 
-      /* ── AFK API ── */
       if (parts[3] === 'afk') {
         if (method === 'GET') {
           return await handleGetAfk(guildId);
@@ -200,7 +189,6 @@ async function handle(req) {
       return json({ error: 'Not found' }, 404);
     }
 
-    /* ─── Manage pages ─── */
     if (parts[0] === 'manage' && parts[1]) {
       return await handleManagePage(req, parts);
     }
@@ -212,7 +200,6 @@ async function handle(req) {
   }
 }
 
-/* ─── OAuth callback ─── */
 async function handleAuthCallback(req, url) {
   const code = url.searchParams.get('code');
   const error = url.searchParams.get('error');
@@ -235,7 +222,6 @@ async function handleAuthCallback(req, url) {
   }
 }
 
-/* ─── Manage pages handler ─── */
 async function handleManagePage(req, parts) {
   const session = requireAuth(req);
   if (!session) return redirect('/login');
@@ -334,12 +320,10 @@ async function handleManagePage(req, parts) {
   }
 }
 
-/* ─── Ban handlers ─── */
 async function handleGetBans(guildId, search) {
   try {
     const guild = getGuild(guildId);
     if (!guild) return json({ error: 'Server not found' }, 404);
-
     const bans = await guild.bans.fetch();
     const list = bans.map(b => ({
       user: { id: b.user.id, username: b.user.username, global_name: b.user.global_name, avatar: b.user.avatar },
@@ -347,7 +331,6 @@ async function handleGetBans(guildId, search) {
       created_at: b.createdAt?.toISOString() || null,
       banned_by: null,
     }));
-
     if (search) {
       const q = search.toLowerCase();
       return json(list.filter(b =>
@@ -356,7 +339,6 @@ async function handleGetBans(guildId, search) {
         b.user.id.includes(q)
       ));
     }
-
     return json(list);
   } catch (err) {
     log.error('Fetch bans error:', err);
@@ -368,10 +350,8 @@ async function handleUnban(guildId, userId) {
   try {
     const guild = getGuild(guildId);
     if (!guild) return json({ error: 'Server not found' }, 404);
-
     const ban = await guild.bans.fetch(userId).catch(() => null);
     if (!ban) return json({ error: 'User is not banned' }, 404);
-
     await guild.members.unban(userId, 'Unbanned via dashboard');
     return json({ ok: true });
   } catch (err) {
@@ -380,7 +360,6 @@ async function handleUnban(guildId, userId) {
   }
 }
 
-/* ─── Log handlers ─── */
 function handleGetLogs(guildId) {
   const modDb = getDb('moderation');
   const warns = modDb.query(
@@ -389,7 +368,6 @@ function handleGetLogs(guildId) {
   return json(warns);
 }
 
-/* ─── AFK handlers ─── */
 async function handleGetAfk(guildId) {
   try {
     const afkDb = getDb('afk');
@@ -429,18 +407,14 @@ async function handleRemoveAfk(guildId, userId) {
   }
 }
 
-/* ─── Application handlers ─── */
 async function handleApply(guildId, session, req) {
   try {
     const config = getAppConfig(guildId);
     if (!config?.enabled) return json({ error: 'Applications are closed' }, 400);
-
     const existing = getUserSubmission(guildId, session.userId);
     if (existing && existing.status === 'pending') return json({ error: 'You already have a pending application' }, 400);
-
     const body = await req.json().catch(() => ({}));
     if (!body.answers || typeof body.answers !== 'object') return json({ error: 'Invalid answers' }, 400);
-
     addSubmission(guildId, session.userId, body.answers);
     return json({ ok: true });
   } catch (err) {
@@ -453,11 +427,8 @@ async function handleReview(guildId, subId, session, req) {
   try {
     const body = await req.json().catch(() => ({}));
     if (!['accepted', 'rejected'].includes(body.status)) return json({ error: 'Invalid status' }, 400);
-
     const sub = reviewSubmission(subId, body.status, session.userId);
     if (!sub) return json({ error: 'Submission not found' }, 404);
-
-    /* DM the user */
     try {
       const user = await clientRef.users.fetch(sub.user_id);
       if (body.status === 'accepted') {
@@ -465,10 +436,7 @@ async function handleReview(guildId, subId, session, req) {
       } else {
         await user.send(`Your moderator application for **${getGuild(guildId)?.name || 'the server'}** has been **rejected**.`);
       }
-    } catch (dmErr) {
-      log.error('DM failed:', dmErr.message);
-    }
-
+    } catch (dmErr) { log.error('DM failed:', dmErr.message); }
     return json({ ok: true, status: body.status });
   } catch (err) {
     log.error('Review error:', err);

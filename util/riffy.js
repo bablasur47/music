@@ -122,8 +122,8 @@ export function setupRiffy(client) {
 
     try {
       await Promise.all([
-        player.filters.setEQ(...CRYSTAL_EQ).catch(() => {}),
-        player.filters.setChannelMix(STEREO_WIDEN).catch(() => {}),
+        player.filters.setEqualizer(CRYSTAL_EQ).catch(() => {}),
+        player.filters.setChannelMix(true, STEREO_WIDEN).catch(() => {}),
       ]);
     } catch {}
 
@@ -155,8 +155,8 @@ export function setupRiffy(client) {
     if (player.queue.length > 0) {
       try {
         await Promise.all([
-          player.filters.setEQ(...CRYSTAL_EQ).catch(() => {}),
-          player.filters.setChannelMix(STEREO_WIDEN).catch(() => {}),
+          player.filters.setEqualizer(CRYSTAL_EQ).catch(() => {}),
+          player.filters.setChannelMix(true, STEREO_WIDEN).catch(() => {}),
         ]);
       } catch {}
     }
@@ -208,8 +208,8 @@ export function setupRiffy(client) {
         await player.autoplay(player);
         try {
           await Promise.all([
-            player.filters.setEQ(...CRYSTAL_EQ).catch(() => {}),
-            player.filters.setChannelMix(STEREO_WIDEN).catch(() => {}),
+            player.filters.setEqualizer(CRYSTAL_EQ).catch(() => {}),
+            player.filters.setChannelMix(true, STEREO_WIDEN).catch(() => {}),
           ]);
         } catch {}
       } catch {

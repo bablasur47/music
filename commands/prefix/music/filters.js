@@ -21,32 +21,32 @@ const presets = {
   clarity: {
     desc: 'Crystal-clean preset (default) — cuts mud, clear vocals, airy highs',
     apply: async (p) => {
-      await p.filters.setEQ(...CRYSTAL_EQ).catch(() => {});
-      await p.filters.setChannelMix({ leftToLeft: 0.70, leftToRight: 0.30, rightToLeft: 0.30, rightToRight: 0.70 }).catch(() => {});
+      await p.filters.setEqualizer(CRYSTAL_EQ).catch(() => {});
+      await p.filters.setChannelMix(true, { leftToLeft: 0.70, leftToRight: 0.30, rightToLeft: 0.30, rightToRight: 0.70 }).catch(() => {});
     },
   },
   bass: {
     desc: 'Clean bass boost — tight low end, no mud',
     apply: async (p) => {
-      await p.filters.setEQ(
+      await p.filters.setEqualizer([
         { band: 0, gain: 0.20 }, { band: 1, gain: 0.25 }, { band: 2, gain: 0.20 },
         { band: 3, gain: 0.10 }, { band: 4, gain: 0.0 }, { band: 5, gain: -0.08 },
         { band: 6, gain: -0.10 }, { band: 7, gain: -0.05 }, { band: 8, gain: 0.0 },
         { band: 9, gain: 0.04 }, { band: 10, gain: 0.06 }, { band: 11, gain: 0.04 },
         { band: 12, gain: 0.02 }, { band: 13, gain: 0.0 }, { band: 14, gain: -0.02 }
-      ).catch(() => {});
+      ]).catch(() => {});
     },
   },
   treble: {
     desc: 'Clean treble boost — crisp highs, no harshness',
     apply: async (p) => {
-      await p.filters.setEQ(
+      await p.filters.setEqualizer([
         { band: 0, gain: -0.05 }, { band: 1, gain: 0.0 }, { band: 2, gain: 0.0 },
         { band: 3, gain: 0.0 }, { band: 4, gain: 0.0 }, { band: 5, gain: 0.0 },
         { band: 6, gain: 0.02 }, { band: 7, gain: 0.05 }, { band: 8, gain: 0.10 },
         { band: 9, gain: 0.15 }, { band: 10, gain: 0.20 }, { band: 11, gain: 0.15 },
         { band: 12, gain: 0.10 }, { band: 13, gain: 0.05 }, { band: 14, gain: 0.0 }
-      ).catch(() => {});
+      ]).catch(() => {});
     },
   },
   earrape: {
@@ -54,13 +54,13 @@ const presets = {
     apply: async (p) => {
       await p.filters.clearFilters().catch(() => {});
       p.setVolume(150);
-      await p.filters.setEQ(
+      await p.filters.setEqualizer([
         { band: 0, gain: 0.5 }, { band: 1, gain: 0.5 }, { band: 2, gain: 0.5 },
         { band: 3, gain: 0.5 }, { band: 4, gain: 0.5 }, { band: 5, gain: 0.5 },
         { band: 6, gain: 0.5 }, { band: 7, gain: 0.5 }, { band: 8, gain: 0.5 },
         { band: 9, gain: 0.5 }, { band: 10, gain: 0.5 }, { band: 11, gain: 0.5 },
         { band: 12, gain: 0.5 }, { band: 13, gain: 0.5 }, { band: 14, gain: 0.5 }
-      ).catch(() => {});
+      ]).catch(() => {});
     },
   },
 };
@@ -137,7 +137,7 @@ export async function execute(message, args) {
   }
 
   if (sub === 'clear') {
-    player.filters.clearFilters();
+    await player.filters.clearFilters();
     await reply(message, `${emojis.success} All filters cleared. Run \`filters clarity\` to re-enable quality enhancement.`);
     return;
   }

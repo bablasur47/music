@@ -7,6 +7,7 @@ import { setupRiffy } from './util/riffy.js';
 import log from './util/console.js';
 import { start as startDashboard } from './dashboard/server.js';
 import { setupAntiCrash, setupGracefulShutdown } from './util/anticrash.js';
+import { connect } from './database/index.js';
 
 const isShardProcess = !!(process.env.SHARDING_MANAGER || process.env.DISCORD_SHARD_ID);
 
@@ -155,6 +156,7 @@ const client = new Client({
 });
 
 async function init() {
+  await connect();
   setupAntiCrash(client);
   setupGracefulShutdown(client);
 

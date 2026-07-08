@@ -3,6 +3,7 @@ import emojis from '../../../util/emoji.js';
 import { canModerate } from '../../../util/permissions.js';
 
 export const name = 'clear';
+export const aliases = ['purge'];
 export const description = 'Clear/purge messages in the channel.';
 export const usage = 'clear <1-100|all|bot|user|embeds|emoji|files|images|contains|reactions> [@user] [text]';
 

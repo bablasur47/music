@@ -2,13 +2,13 @@ import config from '../util/config.js';
 import { getDb } from '../database/index.js';
 
 const sessions = new Map();
-const SESSION_TTL = 7 * 24 * 60 * 60 * 1000; /* 7 days */
+const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
 
 function saveSession(id, data) {
   try {
     const db = getDb('dashboard');
     db.run('INSERT OR REPLACE INTO sessions (id, user_id, access_token, user_data, guilds_data, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
-      [id, data.userId, data.accessToken, JSON.stringify(data.user), JSON.stringify(data.guilds), new Date(data.expiresAt).toISOString()]);
+      [id, data.userId, data.accessToken, JSON.stringify(data.user), JSON.stringify(data.guilds), data.expiresAt]);
   } catch {}
 }
 
@@ -22,14 +22,14 @@ function deleteSession(id) {
 export function loadSessions() {
   try {
     const db = getDb('dashboard');
-    const rows = db.query('SELECT * FROM sessions WHERE expires_at > datetime(\'now\')').all();
+    const rows = db.query('SELECT * FROM sessions WHERE expires_at > ?').all(Date.now());
     for (const row of rows) {
       sessions.set(row.id, {
         userId: row.user_id,
         accessToken: row.access_token,
-        user: JSON.parse(row.user_data),
-        guilds: JSON.parse(row.guilds_data),
-        expiresAt: new Date(row.expires_at).getTime(),
+        user: typeof row.user_data === 'string' ? JSON.parse(row.user_data) : row.user_data,
+        guilds: typeof row.guilds_data === 'string' ? JSON.parse(row.guilds_data) : row.guilds_data,
+        expiresAt: typeof row.expires_at === 'number' ? row.expires_at : new Date(row.expires_at).getTime(),
       });
     }
   } catch {}
@@ -45,7 +45,7 @@ setInterval(() => {
         db.run('DELETE FROM sessions WHERE id = ?', [id]);
       }
     }
-    db.run("DELETE FROM sessions WHERE expires_at <= datetime('now')");
+    db.run('DELETE FROM sessions WHERE expires_at <= ?', [now]);
   } catch {}
 }, 60000);
 

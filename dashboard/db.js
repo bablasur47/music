@@ -1,36 +1,6 @@
 import { getDb } from '../database/index.js';
 
-export function initTables() {
-  const dashDb = getDb('dashboard');
-  dashDb.run(`CREATE TABLE IF NOT EXISTS sessions (
-    id TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL,
-    access_token TEXT NOT NULL,
-    user_data TEXT NOT NULL,
-    guilds_data TEXT NOT NULL,
-    created_at TEXT DEFAULT (datetime('now')),
-    expires_at TEXT NOT NULL
-  )`);
-
-  const db = getDb('applications');
-  db.run(`CREATE TABLE IF NOT EXISTS mod_app_config (
-    guild_id TEXT PRIMARY KEY,
-    enabled INTEGER DEFAULT 0,
-    questions TEXT DEFAULT '[]',
-    created_at TEXT DEFAULT (datetime('now'))
-  )`);
-  db.run(`CREATE TABLE IF NOT EXISTS mod_app_submissions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    guild_id TEXT NOT NULL,
-    user_id TEXT NOT NULL,
-    answers TEXT NOT NULL,
-    status TEXT DEFAULT 'pending',
-    reviewed_by TEXT,
-    reviewed_at TEXT,
-    created_at TEXT DEFAULT (datetime('now'))
-  )`);
-  return db;
-}
+export function initTables() {}
 
 export function getAppConfig(guildId) {
   const db = getDb('applications');
@@ -39,10 +9,10 @@ export function getAppConfig(guildId) {
 
 export function upsertAppConfig(guildId, data) {
   const db = getDb('applications');
-  db.run(`INSERT INTO mod_app_config (guild_id, enabled, questions)
-          VALUES (?, ?, ?)
-          ON CONFLICT(guild_id) DO UPDATE SET enabled = excluded.enabled, questions = excluded.questions`,
-    [guildId, data.enabled ?? 0, JSON.stringify(data.questions ?? [])]);
+  db.run(
+    `INSERT OR REPLACE INTO mod_app_config (guild_id, enabled, questions) VALUES (?, ?, ?)`,
+    [guildId, data.enabled ?? 0, JSON.stringify(data.questions ?? [])]
+  );
 }
 
 export function toggleAppEnabled(guildId) {
@@ -50,11 +20,10 @@ export function toggleAppEnabled(guildId) {
   const row = db.query('SELECT enabled FROM mod_app_config WHERE guild_id = ?').get(guildId);
   const current = row?.enabled ?? 0;
   const next = current ? 0 : 1;
-  if (row) {
-    db.run('UPDATE mod_app_config SET enabled = ? WHERE guild_id = ?', [next, guildId]);
-  } else {
-    db.run('INSERT INTO mod_app_config (guild_id, enabled) VALUES (?, ?)', [guildId, next]);
-  }
+  db.run(
+    `INSERT OR REPLACE INTO mod_app_config (guild_id, enabled, questions) VALUES (?, ?, ?)`,
+    [guildId, next, row?.questions || '[]']
+  );
   return next;
 }
 
@@ -92,7 +61,7 @@ export function clearSubmissions(guildId) {
 
 export function reviewSubmission(subId, status, reviewerId) {
   const db = getDb('applications');
-  db.run('UPDATE mod_app_submissions SET status = ?, reviewed_by = ?, reviewed_at = datetime(\'now\') WHERE id = ?',
-    [status, reviewerId, subId]);
+  db.run('UPDATE mod_app_submissions SET status = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?',
+    [status, reviewerId, 'now', subId]);
   return db.query('SELECT * FROM mod_app_submissions WHERE id = ?').get(subId);
 }

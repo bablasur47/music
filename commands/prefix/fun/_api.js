@@ -32,7 +32,7 @@ export function imageCmd(type, source, url, title) {
         .setTitle(title || type.charAt(0).toUpperCase() + type.slice(1))
         .setImage(extract[source](data))
         .setColor(0x2B2D31)
-        .setFooter({ text: `Requested by ${message.author.tag}` })
+        .setFooter({ text: `Requested by ${message.author.username}` })
         .setTimestamp();
       await message.reply({ embeds: [embed] });
     } catch {
@@ -51,7 +51,7 @@ export function textCmd(type, source, url, title) {
         .setTitle(title || type.charAt(0).toUpperCase() + type.slice(1))
         .setDescription(extract[source](data))
         .setColor(0x2B2D31)
-        .setFooter({ text: `Requested by ${message.author.tag}` })
+        .setFooter({ text: `Requested by ${message.author.username}` })
         .setTimestamp();
       await message.reply({ embeds: [embed] });
     } catch {
@@ -69,7 +69,7 @@ export function textRaw(type, url, title) {
         .setTitle(title || type.charAt(0).toUpperCase() + type.slice(1))
         .setDescription(await res.text())
         .setColor(0x2B2D31)
-        .setFooter({ text: `Requested by ${message.author.tag}` })
+        .setFooter({ text: `Requested by ${message.author.username}` })
         .setTimestamp();
       await message.reply({ embeds: [embed] });
     } catch {
