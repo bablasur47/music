@@ -65,7 +65,11 @@ export function setupRiffy(client) {
     name: n.name || `Node ${i + 1}`,
     resumeKey: `neonix-${client.user?.id || 'default'}`,
     resumeTimeout: 300,
+    reconnectTries: Infinity,
+    reconnectTimeout: 5000,
   }));
+
+  const nodeConfigByName = new Map(nodes.map((n) => [n.name, n]));
 
   client.riffy = new Riffy(client, nodes, {
     send: (payload) => {
@@ -102,6 +106,24 @@ export function setupRiffy(client) {
   client.riffy.on('nodeError', (node, error) => {
     const name = node?.name || node?.host || 'Unknown';
     log.error(`${name}: ${error.message}`, error);
+  });
+
+  client.riffy.on('nodeDestroy', (node) => {
+    const name = node?.name;
+    if (!name) return;
+    log.warn(`Node "${name}" was destroyed, scheduling self-heal in 30s...`);
+
+    setTimeout(() => {
+      if (client.riffy.nodeMap.has(name)) return;
+      const nodeConfig = nodeConfigByName.get(name);
+      if (!nodeConfig) return;
+      try {
+        client.riffy.createNode(nodeConfig);
+        log.music(`Node "${name}" re-added to the pool after self-heal.`);
+      } catch (err) {
+        log.error(`Failed to self-heal node "${name}": ${err.message}`, err);
+      }
+    }, 30000);
   });
 
   client.riffy.on('trackStart', async (player, track) => {

@@ -25,10 +25,10 @@ export async function execute(message) {
     await logChannel.delete('Modmail reset').catch(() => {});
   }
 
-  db.run('DELETE FROM modmail_config WHERE guild_id = ?', message.guild.id);
-  db.run('DELETE FROM modmail_tickets WHERE guild_id = ?', message.guild.id);
-  db.run('DELETE FROM modmail_blocked WHERE guild_id = ?', message.guild.id);
-  db.run('DELETE FROM modmail_roles WHERE guild_id = ?', message.guild.id);
+  db.run('DELETE FROM modmail_config WHERE guild_id = ?', [message.guild.id]);
+  db.run('DELETE FROM modmail_tickets WHERE guild_id = ?', [message.guild.id]);
+  db.run('DELETE FROM modmail_blocked WHERE guild_id = ?', [message.guild.id]);
+  db.run('DELETE FROM modmail_roles WHERE guild_id = ?', [message.guild.id]);
 
   const publicChannel = message.guild.channels.cache.get(config.channel_id);
   if (publicChannel) {

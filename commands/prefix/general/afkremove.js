@@ -18,6 +18,6 @@ export async function execute(message) {
     return;
   }
 
-  db.run('DELETE FROM afk_users WHERE user_id = ?', message.author.id);
+  db.run('DELETE FROM afk_users WHERE user_id = ?', [message.author.id]);
   await reply(message, `${emojis.success} Welcome back! AFK status removed.`);
 }

@@ -41,13 +41,13 @@ export async function execute(message, args) {
 
     if (sub === 'add') {
       try {
-        db.run('INSERT INTO modmail_roles (guild_id, role_id) VALUES (?, ?)', message.guild.id, role.id);
+        db.run('INSERT INTO modmail_roles (guild_id, role_id) VALUES (?, ?)', [message.guild.id, role.id]);
         await reply(message, `${emojis.success} Staff role ${role.toString()} added to modmail.`);
       } catch {
         await reply(message, `${emojis.warning} Role ${role.toString()} is already a staff role.`);
       }
     } else {
-      const result = db.run('DELETE FROM modmail_roles WHERE guild_id = ? AND role_id = ?', message.guild.id, role.id);
+      const result = db.run('DELETE FROM modmail_roles WHERE guild_id = ? AND role_id = ?', [message.guild.id, role.id]);
       if (result.changes > 0) {
         await reply(message, `${emojis.success} Staff role ${role.toString()} removed from modmail.`);
       } else {

@@ -180,7 +180,7 @@ export async function execute(interaction, client) {
 
     await interaction.deferUpdate();
 
-    db.run("UPDATE modmail_tickets SET status = 'closed' WHERE id = ?", ticketId);
+    db.run("UPDATE modmail_tickets SET status = 'closed' WHERE id = ?", [ticketId]);
 
     try {
       const user = await client.users.fetch(ticket.user_id);
@@ -233,7 +233,7 @@ export async function execute(interaction, client) {
     await interaction.deferUpdate();
 
     if (action === 'modmail_solve') {
-      db.run("UPDATE modmail_tickets SET status = 'solved' WHERE id = ?", ticketId);
+      db.run("UPDATE modmail_tickets SET status = 'solved' WHERE id = ?", [ticketId]);
 
       const solvedEmbed = EmbedBuilder.from(interaction.message.embeds[0])
         .setColor(0x57F287)
@@ -263,7 +263,7 @@ export async function execute(interaction, client) {
       }
 
     } else if (action === 'modmail_dismiss') {
-      db.run("UPDATE modmail_tickets SET status = 'dismissed' WHERE id = ?", ticketId);
+      db.run("UPDATE modmail_tickets SET status = 'dismissed' WHERE id = ?", [ticketId]);
 
       const dismissedEmbed = EmbedBuilder.from(interaction.message.embeds[0])
         .setColor(0xED4245)

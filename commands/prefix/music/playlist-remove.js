@@ -36,6 +36,6 @@ export async function execute(message, args) {
     return;
   }
 
-  db.run('DELETE FROM playlist_tracks WHERE id = ?', track.id);
+  db.run('DELETE FROM playlist_tracks WHERE id = ?', [track.id]);
   await reply(message, `${emojis.success} Removed **${track.title}** from **${playlistName}**.`);
 }

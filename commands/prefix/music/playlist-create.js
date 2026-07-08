@@ -15,7 +15,7 @@ export async function execute(message, args) {
 
   const db = getDb('playlists');
   try {
-    db.run('INSERT INTO playlists (name, user_id, guild_id) VALUES (?, ?, ?)', name, message.author.id, message.guild.id);
+    db.run('INSERT INTO playlists (name, user_id, guild_id) VALUES (?, ?, ?)', [name, message.author.id, message.guild.id]);
     await reply(message, `${emojis.success} Playlist **${name}** created!`);
   } catch {
     await reply(message, `${emojis.error} You already have a playlist named **${name}**.`);

@@ -49,13 +49,13 @@ async function handleRole(message, args) {
       return;
     }
     db.run('INSERT OR REPLACE INTO invc_roles (guild_id, role_id) VALUES (?, ?)',
-      message.guild.id, role.id);
+      [message.guild.id, role.id]);
     await reply(message, `${emojis.success} **${role.name}** will now be given to users who join a voice channel.`);
     return;
   }
 
   if (sub === 'remove' || sub === 'delete') {
-    db.run('DELETE FROM invc_roles WHERE guild_id = ?', message.guild.id);
+    db.run('DELETE FROM invc_roles WHERE guild_id = ?', [message.guild.id]);
     await reply(message, `${emojis.success} In-voice role removed.`);
     return;
   }

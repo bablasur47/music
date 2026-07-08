@@ -20,7 +20,7 @@ export async function execute(message, args) {
   }
 
   const db = getDb('extra');
-  const result = db.run('DELETE FROM autoresponder WHERE id = ? AND guild_id = ?', id, message.guild.id);
+  const result = db.run('DELETE FROM autoresponder WHERE id = ? AND guild_id = ?', [id, message.guild.id]);
 
   if (result.changes === 0) {
     await reply(message, `${emojis.error} Auto-responder with ID **${id}** not found.`);

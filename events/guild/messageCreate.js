@@ -29,7 +29,7 @@ export async function execute(message, client) {
   ).get(message.author.id, message.guild.id, 'global');
 
   if (afk) {
-    db.run('DELETE FROM afk_users WHERE user_id = ?', message.author.id);
+    db.run('DELETE FROM afk_users WHERE user_id = ?', [message.author.id]);
     await reply(message, `${emojis.success} Welcome back! Your AFK (**${afk.reason}**) was auto-removed.`);
     return;
   }
@@ -144,7 +144,7 @@ function checkNoprefix(userId) {
     const exp = nopCache.get(userId);
     if (exp && new Date(exp) < new Date()) {
       nopCache.delete(userId);
-      try { getDb('noprefix').run('DELETE FROM nop_users WHERE user_id = ?', userId); } catch {}
+      try { getDb('noprefix').run('DELETE FROM nop_users WHERE user_id = ?', [userId]); } catch {}
       return false;
     }
     return true;
@@ -156,7 +156,7 @@ function checkNoprefix(userId) {
     nopCache.set(userId, row.expires_at);
     if (row.expires_at && new Date(row.expires_at) < new Date()) {
       nopCache.delete(userId);
-      db.run('DELETE FROM nop_users WHERE user_id = ?', userId);
+      db.run('DELETE FROM nop_users WHERE user_id = ?', [userId]);
       return false;
     }
     return true;

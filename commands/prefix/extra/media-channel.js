@@ -31,13 +31,13 @@ export async function execute(message, args) {
       return;
     }
     db.run('DELETE FROM media_channels WHERE guild_id = ? AND channel_id = ?',
-      message.guild.id, channel.id);
+      [message.guild.id, channel.id]);
     await reply(message, `${emojis.success} **#${channel.name}** removed from media channels.`);
     return;
   }
 
   if (sub === 'reset') {
-    db.run('DELETE FROM media_channels WHERE guild_id = ?', message.guild.id);
+    db.run('DELETE FROM media_channels WHERE guild_id = ?', [message.guild.id]);
     await reply(message, `${emojis.success} All media channels reset.`);
     return;
   }

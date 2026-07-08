@@ -36,13 +36,13 @@ export async function execute(message, args) {
       return;
     }
     db.run('DELETE FROM media_bypass WHERE guild_id = ? AND target_id = ?',
-      message.guild.id, target.id);
+      [message.guild.id, target.id]);
     await reply(message, `${emojis.success} **${target.name || target.user?.tag}** removed from media bypass.`);
     return;
   }
 
   if (sub === 'reset') {
-    db.run('DELETE FROM media_bypass WHERE guild_id = ?', message.guild.id);
+    db.run('DELETE FROM media_bypass WHERE guild_id = ?', [message.guild.id]);
     await reply(message, `${emojis.success} All media bypasses reset.`);
     return;
   }

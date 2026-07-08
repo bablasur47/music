@@ -20,8 +20,8 @@ export async function execute(message, args) {
     return;
   }
 
-  db.run('DELETE FROM playlist_tracks WHERE playlist_id = ?', playlist.id);
-  db.run('DELETE FROM playlists WHERE id = ?', playlist.id);
+  db.run('DELETE FROM playlist_tracks WHERE playlist_id = ?', [playlist.id]);
+  db.run('DELETE FROM playlists WHERE id = ?', [playlist.id]);
 
   await reply(message, `${emojis.success} Deleted playlist **${name}**.`);
 }

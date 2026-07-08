@@ -38,7 +38,7 @@ export async function execute(message, args) {
     const db = getDb('noprefix');
     db.run(
       'INSERT OR REPLACE INTO nop_users (user_id, added_by, expires_at) VALUES (?, ?, ?)',
-      userId, message.author.id, expiresAt
+      [userId, message.author.id, expiresAt]
     );
     refreshNopCache();
 
@@ -56,7 +56,7 @@ export async function execute(message, args) {
 
     const userId = target.id || target.user?.id;
     const db = getDb('noprefix');
-    db.run('DELETE FROM nop_users WHERE user_id = ?', userId);
+    db.run('DELETE FROM nop_users WHERE user_id = ?', [userId]);
     refreshNopCache();
     await message.reply(`${emojis.success} <@${userId}> removed from no-prefix list.`);
     return;
