@@ -63,10 +63,6 @@ export function setupRiffy(client) {
   const nodes = config.lavalink.map((n, i) => ({
     ...n,
     name: n.name || `Node ${i + 1}`,
-    resumeKey: `neonix-${client.user?.id || 'default'}`,
-    resumeTimeout: 300,
-    reconnectTries: Infinity,
-    reconnectTimeout: 5000,
   }));
 
   const nodeConfigByName = new Map(nodes.map((n) => [n.name, n]));
@@ -78,6 +74,10 @@ export function setupRiffy(client) {
     },
     defaultSearchPlatform: DEFAULT_SEARCH,
     restVersion: 'v4',
+    resumeKey: `neonix-${client.user?.id || 'default'}`,
+    resumeTimeout: 300,
+    reconnectTries: Infinity,
+    reconnectTimeout: 5000,
   });
 
   client.on('raw', (d) => {
