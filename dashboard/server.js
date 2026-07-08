@@ -15,8 +15,8 @@ import botConfig from '../util/config.js';
 import log from '../util/console.js';
 
 let clientRef = null;
-const PORT = parseInt(process.env.PORT || process.env.DASHBOARD_PORT || '3000');
-const HOST = process.env.RENDER ? '0.0.0.0' : 'localhost';
+const PORT = parseInt(process.env.PORT || process.env.DASHBOARD_PORT || '5000');
+const HOST = '0.0.0.0';
 
 export function start(client) {
   clientRef = client;
