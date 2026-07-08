@@ -128,12 +128,34 @@ export async function execute(message, client) {
   }
 }
 
+const nopCache = new Map();
+
+export function refreshNopCache() {
+  try {
+    const db = getDb('noprefix');
+    const rows = db.query('SELECT user_id, expires_at FROM nop_users ORDER BY created_at').all();
+    nopCache.clear();
+    for (const r of rows) nopCache.set(r.user_id, r.expires_at);
+  } catch {}
+}
+
 function checkNoprefix(userId) {
+  if (nopCache.has(userId)) {
+    const exp = nopCache.get(userId);
+    if (exp && new Date(exp) < new Date()) {
+      nopCache.delete(userId);
+      try { getDb('noprefix').run('DELETE FROM nop_users WHERE user_id = ?', userId); } catch {}
+      return false;
+    }
+    return true;
+  }
   try {
     const db = getDb('noprefix');
     const row = db.query('SELECT expires_at FROM nop_users WHERE user_id = ?').get(userId);
     if (!row) return false;
+    nopCache.set(userId, row.expires_at);
     if (row.expires_at && new Date(row.expires_at) < new Date()) {
+      nopCache.delete(userId);
       db.run('DELETE FROM nop_users WHERE user_id = ?', userId);
       return false;
     }

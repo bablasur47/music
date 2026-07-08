@@ -2,12 +2,14 @@ import { Events, ActivityType } from 'discord.js';
 import { getDb } from '../../database/index.js';
 import config from '../../util/config.js';
 import log from '../../util/console.js';
+import { refreshNopCache } from '../../events/guild/messageCreate.js';
 
 export const name = Events.ClientReady;
 export const once = true;
 
 export async function execute(client) {
   log.ready(`Logged in as ${client.user.tag}`);
+  refreshNopCache();
 
   const statuses = [
     { name: `${config.initialPrefix}help`, type: ActivityType.Listening },

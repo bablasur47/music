@@ -1,6 +1,7 @@
 import emojis from '../../../util/emoji.js';
 import { isOwner } from '../../../util/guildMember.js';
 import { getDb } from '../../../database/index.js';
+import { refreshNopCache } from '../../../events/guild/messageCreate.js';
 
 export const name = 'nop';
 export const description = 'Manage no-prefix users. Owner only.';
@@ -39,6 +40,7 @@ export async function execute(message, args) {
       'INSERT OR REPLACE INTO nop_users (user_id, added_by, expires_at) VALUES (?, ?, ?)',
       userId, message.author.id, expiresAt
     );
+    refreshNopCache();
 
     const expiry = expiresAt ? ` until <t:${Math.floor(new Date(expiresAt).getTime() / 1000)}:R>` : ' permanently';
     await message.reply(`${emojis.success} <@${userId}> added to no-prefix list${expiry}.`);
@@ -55,6 +57,7 @@ export async function execute(message, args) {
     const userId = target.id || target.user?.id;
     const db = getDb('noprefix');
     db.run('DELETE FROM nop_users WHERE user_id = ?', userId);
+    refreshNopCache();
     await message.reply(`${emojis.success} <@${userId}> removed from no-prefix list.`);
     return;
   }

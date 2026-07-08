@@ -4,8 +4,6 @@ import log from './console.js';
 import { getDb } from '../database/index.js';
 import emojis from './emoji.js';
 
-const RECONNECT_DELAYS = [1000, 3000, 7000, 15000, 30000];
-const MAX_RECONNECT_ATTEMPTS = 5;
 const DEFAULT_VOLUME = 65;
 const DEFAULT_SEARCH = 'ytmsearch';
 
@@ -33,8 +31,6 @@ const STEREO_WIDEN = {
   rightToLeft: 0.30,
   rightToRight: 0.70,
 };
-
-let reconnectAttempts = new Map();
 
 async function getBestNode(riffy) {
   const nodes = riffy.nodes;
@@ -87,8 +83,6 @@ export function setupRiffy(client) {
   });
 
   client.riffy.on('nodeConnect', async (node) => {
-    const key = node.name || node.host;
-    reconnectAttempts.delete(key);
     log.music(`Node "${node.name}" connected`);
 
     const best = await getBestNode(client.riffy);
@@ -99,7 +93,6 @@ export function setupRiffy(client) {
 
   client.riffy.on('nodeDisconnect', (node, reason) => {
     log.warn(`Node "${node.name}" disconnected: ${reason || 'unknown'}`);
-    attemptNodeReconnect(client, node);
   });
 
   client.riffy.on('nodeReconnect', (node) => {
@@ -241,32 +234,6 @@ export function setupRiffy(client) {
   });
 
   return client.riffy;
-}
-
-async function attemptNodeReconnect(client, node) {
-  const key = node.name || node.host;
-  const attempts = reconnectAttempts.get(key) || 0;
-
-  if (attempts >= MAX_RECONNECT_ATTEMPTS) {
-    log.error(`Node "${node.name}" max reconnect attempts reached.`);
-    return;
-  }
-
-  const delay = RECONNECT_DELAYS[attempts] || RECONNECT_DELAYS[RECONNECT_DELAYS.length - 1];
-  reconnectAttempts.set(key, attempts + 1);
-
-  log.music(`Reconnecting node "${node.name}" in ${delay}ms (${attempts + 1}/${MAX_RECONNECT_ATTEMPTS})...`);
-  await new Promise(r => setTimeout(r, delay));
-
-  try {
-    const nodes = config.lavalink.map((n, i) => ({ ...n, name: n.name || `Node ${i + 1}` }));
-    const idx = nodes.findIndex(n => (n.name === node.name || n.host === node.host));
-    if (idx === -1) return;
-    await client.riffy.addNode(nodes[idx]);
-  } catch (err) {
-    log.error(`Node "${node.name}" reconnect failed: ${err.message}`);
-    attemptNodeReconnect(client, node);
-  }
 }
 
 export function formatTime(ms) {
