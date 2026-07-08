@@ -104,20 +104,27 @@ export async function execute(message) {
     if (i.isButton()) {
       if (i.customId === 'q_prev') {
         page = Math.max(0, page - 1);
-        try { await i.update({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) }); } catch {}
+        await i.deferUpdate();
+        await msg.edit({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) }).catch(() => {});
         return;
       }
       if (i.customId === 'q_next') {
         page = Math.min(Math.ceil(player.queue.length / PAGE_SIZE) - 1, page + 1);
-        try { await i.update({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) }); } catch {}
+        await i.deferUpdate();
+        await msg.edit({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) }).catch(() => {});
         return;
       }
       if (i.customId === 'q_refresh') {
-        try { await i.update({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) }); } catch {}
+        await i.deferUpdate();
+        await msg.edit({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) }).catch(() => {});
+        return;
+      }
+      if (i.customId === 'q_cancel') {
+        await i.deferUpdate();
+        await msg.edit({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) }).catch(() => {});
         return;
       }
 
-      /* Action buttons (shown after selecting a track) */
       const parts = i.customId.split('_');
       const action = parts[0] === 'q' ? parts[1] : null;
       const idx = parseInt(parts[2]);
@@ -128,34 +135,32 @@ export async function execute(message) {
       const track = player.queue[idx];
       const trackName = track?.info?.title || 'Unknown';
 
+      await i.deferUpdate();
+
       if (action === 'mvup' && idx > 0) {
-        const [t] = player.queue.splice(idx, 1);
-        player.queue.splice(idx - 1, 0, t);
+        const newQueue = [...player.queue];
+        const [t] = newQueue.splice(idx, 1);
+        newQueue.splice(idx - 1, 0, t);
+        player.queue.splice(0, player.queue.length, ...newQueue);
         page = 0;
-        await i.update({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) });
         await msg.edit({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) }).catch(() => {});
       } else if (action === 'mvdn' && idx < player.queue.length - 1) {
-        const [t] = player.queue.splice(idx, 1);
-        player.queue.splice(idx + 1, 0, t);
+        const newQueue = [...player.queue];
+        const [t] = newQueue.splice(idx, 1);
+        newQueue.splice(idx + 1, 0, t);
+        player.queue.splice(0, player.queue.length, ...newQueue);
         page = 0;
-        await i.update({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) });
         await msg.edit({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) }).catch(() => {});
       } else if (action === 'rm') {
         player.queue.splice(idx, 1);
         page = 0;
-        await i.update({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) });
         await msg.edit({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) }).catch(() => {});
       } else if (action === 'jump' && player.queue.length > 0 && idx >= 0) {
         const [t] = player.queue.splice(idx, 1);
         player.queue.unshift(t);
         try { await player.stop(); } catch {}
         page = 0;
-        await i.update({ embeds: [{ description: `${emojis.success} Skipping to **${trackName}**...`, color: ACCENT }], components: [] });
-        await msg.edit({ ...buildQueueEmbed(player, 0), components: buildNavComponents(player, 0) }).catch(() => {});
-      } else if (action === 'cancel') {
-        await i.update({ ...buildQueueEmbed(player, page), components: buildNavComponents(player, page) });
-      } else {
-        await i.deferUpdate().catch(() => {});
+        await msg.edit({ embeds: [{ description: `${emojis.success} Skipping to **${trackName}**...`, color: ACCENT }], components: [] }).catch(() => {});
       }
       return;
     }

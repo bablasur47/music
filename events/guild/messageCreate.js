@@ -129,12 +129,16 @@ export async function execute(message, client) {
 }
 
 function checkNoprefix(userId) {
-  const db = getDb('noprefix');
-  const row = db.query('SELECT expires_at FROM nop_users WHERE user_id = ?').get(userId);
-  if (!row) return false;
-  if (row.expires_at && new Date(row.expires_at) < new Date()) {
-    db.run('DELETE FROM nop_users WHERE user_id = ?', userId);
+  try {
+    const db = getDb('noprefix');
+    const row = db.query('SELECT expires_at FROM nop_users WHERE user_id = ?').get(userId);
+    if (!row) return false;
+    if (row.expires_at && new Date(row.expires_at) < new Date()) {
+      db.run('DELETE FROM nop_users WHERE user_id = ?', userId);
+      return false;
+    }
+    return true;
+  } catch {
     return false;
   }
-  return true;
 }
