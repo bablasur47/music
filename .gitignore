@@ -5,3 +5,5 @@ node_modules/
 *.db-wal
 api.md
 git.sh
+bun.lock
+package-lock.json
