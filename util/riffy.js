@@ -33,7 +33,7 @@ const STEREO_WIDEN = {
 };
 
 async function getBestNode(riffy) {
-  const nodes = riffy.nodes;
+  const nodes = riffy.nodeMap;
   if (!nodes || nodes.size === 0) return null;
 
   let best = null;
@@ -56,7 +56,7 @@ async function getBestNode(riffy) {
     }
   }
 
-  return best || riffy.nodes.values().next().value;
+  return best || riffy.nodeMap.values().next().value;
 }
 
 export function setupRiffy(client) {
