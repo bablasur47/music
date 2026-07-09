@@ -176,10 +176,10 @@ export async function execute(message) {
       const trackName = track?.info?.title || 'Unknown';
 
       const actionRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`q_mvup_${trackIdx}`).setEmoji('⬆').setLabel('Move Up').setStyle(ButtonStyle.Primary).setDisabled(trackIdx === 0),
-        new ButtonBuilder().setCustomId(`q_mvdn_${trackIdx}`).setEmoji('⬇').setLabel('Move Down').setStyle(ButtonStyle.Primary).setDisabled(trackIdx >= player.queue.length - 1),
-        new ButtonBuilder().setCustomId(`q_rm_${trackIdx}`).setEmoji('✕').setLabel('Remove').setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId(`q_jump_${trackIdx}`).setEmoji('▶').setLabel('Play Now').setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId(`q_mvup_${trackIdx}`).setEmoji('⬆️').setLabel('Move Up').setStyle(ButtonStyle.Primary).setDisabled(trackIdx === 0),
+        new ButtonBuilder().setCustomId(`q_mvdn_${trackIdx}`).setEmoji('⬇️').setLabel('Move Down').setStyle(ButtonStyle.Primary).setDisabled(trackIdx >= player.queue.length - 1),
+        new ButtonBuilder().setCustomId(`q_rm_${trackIdx}`).setEmoji('❌').setLabel('Remove').setStyle(ButtonStyle.Danger),
+        new ButtonBuilder().setCustomId(`q_jump_${trackIdx}`).setEmoji('▶️').setLabel('Play Now').setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId('q_cancel').setLabel('Cancel').setStyle(ButtonStyle.Secondary),
       );
 
