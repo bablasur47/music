@@ -64,9 +64,9 @@ function buildNavComponents(player, page) {
 
   if (totalPages > 1) {
     rows.push(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('q_prev').setEmoji('◀').setStyle(ButtonStyle.Secondary).setDisabled(p === 0),
+      new ButtonBuilder().setCustomId('q_prev').setEmoji('◀️').setStyle(ButtonStyle.Secondary).setDisabled(p === 0),
       new ButtonBuilder().setCustomId('q_page').setLabel(`${p + 1}/${totalPages}`).setStyle(ButtonStyle.Secondary).setDisabled(true),
-      new ButtonBuilder().setCustomId('q_next').setEmoji('▶').setStyle(ButtonStyle.Secondary).setDisabled(p >= totalPages - 1),
+      new ButtonBuilder().setCustomId('q_next').setEmoji('▶️').setStyle(ButtonStyle.Secondary).setDisabled(p >= totalPages - 1),
     ));
   } else {
     rows.push(new ActionRowBuilder().addComponents(
