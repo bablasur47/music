@@ -12,11 +12,9 @@ services:
         sync: false
       - key: OWNER_ID
         sync: false
+      - key: MONGODB_URI
+        sync: false
       - key: DASHBOARD_URL
         value: https://neonix.onrender.com
       - key: WEBHOOK_URL
         sync: false
-    disk:
-      name: data
-      mountPath: /app/database
-      sizeGB: 1

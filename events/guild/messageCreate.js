@@ -58,6 +58,7 @@ export async function execute(message, client) {
     'SELECT trigger, response FROM autoresponder WHERE guild_id = ?'
   ).all(message.guild.id);
   for (const ar of autoresponders) {
+    if (!ar.trigger || !ar.response) continue;
     if (message.content.toLowerCase().includes(ar.trigger.toLowerCase())) {
       await message.reply(ar.response).catch(() => {});
       return;

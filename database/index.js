@@ -108,7 +108,7 @@ function parseSQL(sql) {
     const lm = s.match(/\bLIMIT\s+(\d+)/i);
     const limit = lm ? parseInt(lm[1]) : null;
     const proj = cols === '*' ? null : parseCols(cols).reduce((a, c) => { a[c] = 1; return a; }, {});
-    return { type: 'select', where, order, limit, proj };
+    return { type: 'select', table, where, order, limit, proj };
   }
 
   if (up.startsWith('INSERT')) {
@@ -181,14 +181,21 @@ class MongoStore {
       case 'alter': return;
 
       case 'insert': {
-        const doc = {};
+        const doc = { _table: p.table };
         p.cols.forEach((c, i) => doc[c] = bp[i]);
         if (p.isReplace && p.cols[0]) {
           const pk = p.cols[0];
-          const idx = this.cache.findIndex(d => d[pk] === doc[pk]);
+          const idx = this.cache.findIndex(d => d[pk] === doc[pk] && (d._table === p.table || !d._table));
           if (idx >= 0) this.cache[idx] = doc;
           else this.cache.push(doc);
-          this.collection.replaceOne({ [pk]: doc[pk] }, doc, { upsert: true }).catch(() => {});
+          this.collection.replaceOne({ [pk]: doc[pk], ...(p.table ? { _table: p.table } : {}) }, doc, { upsert: true }).catch(() => {});
+        } else if (p.isIgnore) {
+          const pk = p.cols[0];
+          const exists = this.cache.some(d => d[pk] === doc[pk] && (d._table === p.table || !d._table));
+          if (!exists) {
+            this.cache.push(doc);
+            this.collection.insertOne(doc).catch(() => {});
+          }
         } else {
           this.cache.push(doc);
           this.collection.insertOne(doc).catch(() => {});
@@ -200,18 +207,24 @@ class MongoStore {
         const setVals = {};
         p.setCols.forEach(sc => { setVals[sc.col] = sc.isParam ? bp.shift() : sc.col; });
         const fn = whereFn(p.where, bp);
-        this.cache.forEach(d => { if (fn(d)) Object.assign(d, setVals); });
-        const mongoFilter = mongoFilterFromWhere(p.where, bp);
+        this.cache.forEach(d => {
+          if ((d._table === p.table || !d._table) && fn(d)) Object.assign(d, setVals);
+        });
+        const mongoFilter = { ...mongoFilterFromWhere(p.where, bp), ...(p.table ? { _table: p.table } : {}) };
         this.collection.updateMany(mongoFilter, { $set: setVals }).catch(() => {});
         return;
       }
 
       case 'delete': {
         const fn = whereFn(p.where, bp);
-        this.cache = this.cache.filter(d => !fn(d));
-        const mongoFilter = mongoFilterFromWhere(p.where, bp);
+        const changes = { count: 0 };
+        this.cache = this.cache.filter(d => {
+          if ((d._table === p.table || !d._table) && fn(d)) { changes.count++; return false; }
+          return true;
+        });
+        const mongoFilter = { ...mongoFilterFromWhere(p.where, bp), ...(p.table ? { _table: p.table } : {}) };
         this.collection.deleteMany(mongoFilter).catch(() => {});
-        return;
+        return { changes: changes.count };
       }
 
       default: return;
@@ -276,7 +289,10 @@ class QueryBuilder {
     const p = this.p;
     if (p.type === 'unknown') return null;
     const fn = whereFn(p.where, params);
-    let results = this.store.cache.filter(fn);
+    let results = this.store.cache.filter(d => {
+      if (p.table && d._table && d._table !== p.table) return false;
+      return fn(d);
+    });
     const s = sortFn(p.order);
     if (s) results.sort(s);
     if (p.limit) results = results.slice(0, p.limit);
@@ -288,7 +304,10 @@ class QueryBuilder {
     const p = this.p;
     if (p.type === 'unknown') return [];
     const fn = whereFn(p.where, params);
-    let results = this.store.cache.filter(fn);
+    let results = this.store.cache.filter(d => {
+      if (p.table && d._table && d._table !== p.table) return false;
+      return fn(d);
+    });
     const s = sortFn(p.order);
     if (s) results.sort(s);
     if (p.limit) results = results.slice(0, p.limit);
